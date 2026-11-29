@@ -1,6 +1,6 @@
 # 💣 지뢰찾기
 
-> 이 README는 게임을 완성한 뒤, 배포 직전 단계에서 작성합니다. 자세한 실습 절차는 [guide.md](./guide.md)를 참고하세요.
+> 두 제작 방식의 비교와 실행 방법을 정리했습니다. 자세한 실습 절차는 [guide.md](./guide.md)를 참고하세요.
 
 ## 게임 소개
 
@@ -26,9 +26,9 @@ PRD 버전은 화면·조작·난이도 요구를 구현 전에 구체화해 기
 
 로컬에서는 저장소의 `index.html`을 브라우저에서 열면 됩니다. 별도 설치나 빌드 과정은 없습니다.
 
-GitHub Pages 배포 예정 주소: [https://oska0706.github.io/26-w06-minesweeper/](https://oska0706.github.io/26-w06-minesweeper/)
+GitHub Pages 배포 주소: [https://oska0706.github.io/26-w06-minesweeper/](https://oska0706.github.io/26-w06-minesweeper/)
 
-배포 브랜치와 실제 접속 여부는 설정 후 확인합니다.
+`gh-pages` 브랜치의 root에서 제공되며, 실제 접속과 게임 로드를 확인했습니다.
 
 ## 커스터마이징한 부분
 
