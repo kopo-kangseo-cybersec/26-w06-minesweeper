@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>지뢰찾기 - Freeform</title>
+  <style>
+    :root {
+      font-family: Arial, "Malgun Gothic", sans-serif;
+      color: #172033;
+      background: #e8edf3;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px;
+    }
+
+    main {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      padding: 24px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px #17203318;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      text-align: center;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .counter {
+      min-width: 76px;
+      padding: 8px;
+      color: #fff;
+      background: #172033;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    #restart {
+      padding: 8px 14px;
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      background: #f8fafc;
+      color: #172033;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #status {
+      min-height: 24px;
+      margin: 0 0 12px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 3px;
+      padding: 5px;
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 2px;
+      background: #d7dee8;
+      color: #172033;
+      font-size: clamp(12px, 3.8vw, 19px);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cell:hover:not(.opened) {
+      background: #c3cedc;
+    }
+
+    .cell.opened {
+      background: #f8fafc;
+      cursor: default;
+    }
+
+    .cell.flagged {
+      color: #b91c1c;
+    }
+
+    .cell.mine {
+      background: #fecaca;
+    }
+
+    .number-1 { color: #2563eb; }
+    .number-2 { color: #15803d; }
+    .number-3 { color: #dc2626; }
+    .number-4 { color: #6d28d9; }
+    .number-5,
+    .number-6,
+    .number-7,
+    .number-8 { color: #92400e; }
+
+    @media (max-width: 480px) {
+      body { padding: 16px 8px; }
+      main { padding: 16px 10px; }
+      #board { gap: 2px; padding: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>지뢰찾기</h1>
+    <div class="toolbar">
+      <div class="counter" id="mine-count" aria-label="남은 지뢰 수">010</div>
+      <button id="restart" type="button">다시 시작</button>
+      <div class="counter" id="timer" aria-label="경과 시간">000</div>
+    </div>
+    <p id="status" role="status" aria-live="polite">칸을 열어 게임을 시작하세요.</p>
+    <div id="board" aria-label="9행 9열 지뢰찾기 게임판"></div>
+  </main>
+
+  <script>
+    const ROWS = 9;
+    const COLS = 9;
+    const MINE_TOTAL = 10;
+    const boardElement = document.querySelector("#board");
+    const mineCountElement = document.querySelector("#mine-count");
+    const timerElement = document.querySelector("#timer");
+    const statusElement = document.querySelector("#status");
+    let cells = [];
+    let flags = 0;
+    let opened = 0;
+    let started = false;
+    let gameOver = false;
+    let elapsed = 0;
+    let timerId = null;
+
+    function createCells() {
+      return Array.from({ length: ROWS * COLS }, (_, index) => ({
+        row: Math.floor(index / COLS),
+        col: index % COLS,
+        mine: false,
+        adjacent: 0,
+        revealed: false,
+        flagged: false
+      }));
+    }
+
+    function neighborsOf(cell) {
+      const neighbors = [];
+      for (let row = Math.max(0, cell.row - 1); row <= Math.min(ROWS - 1, cell.row + 1); row++) {
+        for (let col = Math.max(0, cell.col - 1); col <= Math.min(COLS - 1, cell.col + 1); col++) {
+          if (row !== cell.row || col !== cell.col) {
+            neighbors.push(cells[row * COLS + col]);
+          }
+        }
+      }
+      return neighbors;
+    }
+
+    function placeMines(firstCell) {
+      const available = cells.filter(cell => cell !== firstCell);
+      for (let index = available.length - 1; index > 0; index--) {
+        const otherIndex = Math.floor(Math.random() * (index + 1));
+        [available[index], available[otherIndex]] = [available[otherIndex], available[index]];
+      }
+
+      available.slice(0, MINE_TOTAL).forEach(cell => {
+        cell.mine = true;
+      });
+
+      cells.forEach(cell => {
+        cell.adjacent = neighborsOf(cell).filter(neighbor => neighbor.mine).length;
+      });
+    }
+
+    function render() {
+      boardElement.replaceChildren();
+      cells.forEach(cell => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "cell";
+        button.setAttribute("aria-label", `행 ${cell.row + 1}, 열 ${cell.col + 1}`);
+
+        if (cell.revealed) {
+          button.classList.add("opened");
+          if (cell.mine) {
+            button.classList.add("mine");
+            button.textContent = "*";
+            button.setAttribute("aria-label", `행 ${cell.row + 1}, 열 ${cell.col + 1}, 지뢰`);
+          } else if (cell.adjacent > 0) {
+            button.textContent = String(cell.adjacent);
+            button.classList.add(`number-${cell.adjacent}`);
+            button.setAttribute("aria-label", `행 ${cell.row + 1}, 열 ${cell.col + 1}, 주변 지뢰 ${cell.adjacent}개`);
+          } else {
+            button.setAttribute("aria-label", `행 ${cell.row + 1}, 열 ${cell.col + 1}, 빈 칸`);
+          }
+        } else if (cell.flagged) {
+          button.classList.add("flagged");
+          button.textContent = "F";
+          button.setAttribute("aria-label", `행 ${cell.row + 1}, 열 ${cell.col + 1}, 깃발`);
+        }
+
+        button.addEventListener("click", () => reveal(cell));
+        button.addEventListener("contextmenu", event => {
+          event.preventDefault();
+          toggleFlag(cell);
+        });
+        boardElement.append(button);
+      });
+      mineCountElement.textContent = String(MINE_TOTAL - flags).padStart(3, "0");
+    }
+
+    function startTimer() {
+      if (started) return;
+      started = true;
+      statusElement.textContent = "게임 진행 중";
+      timerId = window.setInterval(() => {
+        elapsed += 1;
+        timerElement.textContent = String(elapsed).padStart(3, "0");
+      }, 1000);
+    }
+
+    function reveal(cell) {
+      if (gameOver || cell.revealed || cell.flagged) return;
+      if (!started) {
+        placeMines(cell);
+        startTimer();
+      }
+      if (cell.mine) {
+        cell.revealed = true;
+        finish(false);
+        return;
+      }
+
+      openSafeCells(cell);
+      if (opened === ROWS * COLS - MINE_TOTAL) {
+        finish(true);
+      } else {
+        render();
+      }
+    }
+
+    function openSafeCells(startCell) {
+      const queue = [startCell];
+      while (queue.length > 0) {
+        const cell = queue.shift();
+        if (cell.revealed || cell.flagged || cell.mine) continue;
+        cell.revealed = true;
+        opened += 1;
+        if (cell.adjacent === 0) {
+          neighborsOf(cell).forEach(neighbor => {
+            if (!neighbor.revealed && !neighbor.flagged && !neighbor.mine) {
+              queue.push(neighbor);
+            }
+          });
+        }
+      }
+    }
+
+    function toggleFlag(cell) {
+      if (gameOver || cell.revealed) return;
+      cell.flagged = !cell.flagged;
+      flags += cell.flagged ? 1 : -1;
+      render();
+    }
+
+    function finish(won) {
+      gameOver = true;
+      window.clearInterval(timerId);
+      if (!won) {
+        cells.forEach(cell => {
+          if (cell.mine) cell.revealed = true;
+        });
+      }
+      statusElement.textContent = won ? "승리했습니다!" : "지뢰를 밟았습니다. 게임 종료!";
+      render();
+    }
+
+    function restart() {
+      window.clearInterval(timerId);
+      cells = createCells();
+      flags = 0;
+      opened = 0;
+      started = false;
+      gameOver = false;
+      elapsed = 0;
+      timerElement.textContent = "000";
+      statusElement.textContent = "칸을 열어 게임을 시작하세요.";
+      render();
+    }
+
+    document.querySelector("#restart").addEventListener("click", restart);
+    restart();
+  </script>
+</body>
+</html>
