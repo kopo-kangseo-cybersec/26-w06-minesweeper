@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111f">
+  <title>지뢰찾기 | NIGHTSHIFT</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="page-header">
+      <a class="brand" href="./" aria-label="NIGHTSHIFT 홈">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>NIGHTSHIFT</span>
+      </a>
+      <p class="edition">CLASSIC MINESWEEPER</p>
+    </header>
+
+    <section class="game-card" aria-labelledby="game-title">
+      <div class="game-heading">
+        <div>
+          <p class="eyebrow">KEEP YOUR COOL</p>
+          <h1 id="game-title">지뢰찾기</h1>
+          <p class="intro">숫자를 단서 삼아 지뢰를 찾아내세요.</p>
+        </div>
+        <div class="difficulty-control">
+          <label for="difficulty">난이도</label>
+          <select id="difficulty">
+            <option value="beginner">초급</option>
+            <option value="intermediate">중급</option>
+            <option value="advanced">고급</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="game-toolbar">
+        <div class="readout" aria-label="남은 지뢰 수">
+          <span class="readout-label">MINES</span>
+          <output id="mine-count" class="readout-value">010</output>
+        </div>
+        <button id="restart" class="restart-button" type="button" aria-label="새 게임 시작">
+          <span aria-hidden="true">↻</span>
+          <span>새 게임</span>
+        </button>
+        <div class="readout readout--timer" aria-label="경과 시간">
+          <span class="readout-label">TIME</span>
+          <output id="timer" class="readout-value">00:00</output>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <p id="game-status" role="status" aria-live="polite">난이도를 선택하고 칸을 열어 시작하세요.</p>
+        <button id="flag-mode" class="flag-mode-button" type="button" aria-pressed="false">
+          <span aria-hidden="true">⚑</span>
+          <span id="flag-mode-label">깃발 모드 꺼짐</span>
+        </button>
+      </div>
+
+      <div class="board-scroll" aria-label="게임판 영역">
+        <div id="board" class="board" aria-label="지뢰찾기 게임판"></div>
+      </div>
+
+      <section id="result-panel" class="result-panel" aria-live="polite" aria-labelledby="result-title" hidden>
+        <div class="result-icon" id="result-icon" aria-hidden="true">✦</div>
+        <div>
+          <h2 id="result-title">게임 결과</h2>
+          <p id="result-detail"></p>
+        </div>
+        <button id="result-restart" class="result-restart" type="button">다시 도전</button>
+      </section>
+
+      <footer class="game-help">
+        <p><kbd>좌클릭</kbd> 칸 열기 <span aria-hidden="true">·</span> <kbd>우클릭</kbd> 깃발 표시</p>
+        <p>터치 기기에서는 깃발 모드를 켜서 표시할 수 있어요.</p>
+      </footer>
+    </section>
+
+    <p class="page-footer">THINK CLEAR. MOVE CAREFULLY.</p>
+  </main>
+</body>
+</html>
